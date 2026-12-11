@@ -1,4 +1,5 @@
 import argparse
+import json
 import pickle
 from pathlib import Path
 import matplotlib
@@ -85,6 +86,27 @@ def train(train_path, test_path, model_path, output_path):
         with model_path.open("wb") as model_file:
             pickle.dump(checkpoint, model_file)
 
+    # Keep the comparison models together in the shared comparison pickle.
+    comparison_path = BASE_DIR.parent / "normal model" / "intrusion_detector.pkl"
+    if comparison_path.exists():
+        with comparison_path.open("rb") as model_file:
+            bundle = pickle.load(model_file)
+        bundle.setdefault("models", {})["neural_network"] = checkpoint
+        with comparison_path.open("wb") as model_file:
+            pickle.dump(bundle, model_file)
+        registry_path = BASE_DIR.parent / "model_registry.json"
+        try:
+            registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {}
+        except (json.JSONDecodeError, OSError):
+            registry = {}
+        registry["neural_network"] = {
+            "accuracy": registry.get("neural_network", {}).get("accuracy", 0),
+            "kind": "neural_network",
+            "model": str(comparison_path),
+            "model_relative": comparison_path.relative_to(BASE_DIR.parent).as_posix()
+        }
+        registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(8, 5))
     plt.plot(range(1, len(losses) + 1), losses, marker="o")
@@ -162,6 +184,22 @@ def predict(model_path, input_path, output_path):
 
         with (output_path.parent / "metrics.txt").open("w", encoding="utf-8") as metrics_file:
             metrics_file.write(f"Accuracy: {accuracy*100:.2f}%\n\n{report}")
+        registry_path = BASE_DIR.parent / "model_registry.json"
+        try:
+            if registry_path.exists():
+                registry = json.loads(registry_path.read_text(encoding="utf-8"))
+            else:
+                registry = {}
+        except (json.JSONDecodeError, OSError):
+            registry = {}
+        registry["neural_network"] = {
+            "accuracy": round(float(accuracy) * 100, 4),
+            "kind": "neural_network",
+            "model": str(model_path),
+            "model_relative": model_path.relative_to(BASE_DIR.parent).as_posix()
+            if model_path.is_relative_to(BASE_DIR.parent) else str(model_path)
+        }
+        registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
 
         matrix = confusion_matrix(y_true, labels, labels=[0, 1])
         plt.figure(figsize=(6, 5))

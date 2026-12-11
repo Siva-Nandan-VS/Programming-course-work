@@ -1,4 +1,5 @@
 import argparse
+import json
 from pathlib import Path
 import pickle
 import pandas as pd
@@ -17,6 +18,7 @@ def encode(df, cols, encoded=None):
     return x if encoded is None else x.reindex(columns=encoded, fill_value=0)
 
 def train(train_path, test_path, model_path):
+    model_path = model_path.resolve()
     train_df = pd.read_csv(train_path)
     test_df  = pd.read_csv(test_path)
 
@@ -34,17 +36,48 @@ def train(train_path, test_path, model_path):
                                                 random_state=42, n_jobs=-1)
     }
 
+    accuracies = {}
     for name, model in models.items():
         model.fit(X_train, y_train)
         pred = model.predict(X_test)
+        accuracy = accuracy_score(y_test, pred)
+        accuracies[name] = accuracy
         print(f"\n{name.replace('_',' ').title()}")
-        print(f"Accuracy: {accuracy_score(y_test, pred)*100:.2f}%")
+        print(f"Accuracy: {accuracy*100:.2f}%")
         print(classification_report(y_test, pred, target_names=["normal","attack"]))
 
     model_path.parent.mkdir(parents=True, exist_ok=True)
+    bundle = {"models": models, "features": cols, "encoded": encoded}
+    neural_path = model_path.parent.parent / "Neural Network" / "RESULT" / "network_detector.pkl"
+    if neural_path.exists():
+        with neural_path.open("rb") as f:
+            bundle["models"]["neural_network"] = pickle.load(f)
     with open(model_path, "wb") as f:
-        pickle.dump({"models": models, "features": cols, "encoded": encoded}, f)
-    print(f"\nModel saved → {model_path}")
+        pickle.dump(bundle, f)
+
+    registry_path = Path(__file__).resolve().parent.parent / "model_registry.json"
+    try:
+        if registry_path.exists():
+            registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        else:
+            registry = {}
+    except (json.JSONDecodeError, OSError):
+        registry = {}
+
+    model_relative = model_path.relative_to(registry_path.parent).as_posix()
+    for name, accuracy in accuracies.items():
+        registry[name] = {
+            "accuracy": round(float(accuracy) * 100, 4),
+            "kind": "sklearn",
+            "model": str(model_path),
+            "model_relative": model_relative
+        }
+    if "neural_network" in bundle["models"] and "neural_network" in registry:
+        registry["neural_network"]["model"] = str(model_path)
+        registry["neural_network"]["model_relative"] = model_relative
+    registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+    print(f"\nAccuracy registry saved -> {registry_path}")
+    print(f"\nModel saved -> {model_path}")
 
 def predict(model_path, input_path, output_path, algorithm="decision_tree"):
     with open(model_path, "rb") as f:

@@ -1,8 +1,9 @@
 # Network attack detector
 
 The tool trains a Random Forest and a Decision Tree using `Train.csv`, checks
-both on `Test.csv`, and saves both in `intrusion_detector.pkl`. Predictions
-use the Random Forest by default; choose either model with `--algorithm`.
+both on `Test.csv`, and saves both in `intrusion_detector.pkl`. It also records
+both accuracies in the workspace `model_registry.json`. Predictions use the
+Decision Tree by default; choose either model with `--algorithm`.
 Both models can also predict an attack name learned from `attack_type`.
 
 Install dependencies in the active virtual environment:
