@@ -1,4 +1,5 @@
 import argparse
+import importlib.util
 import json
 import pickle
 import socket
@@ -7,13 +8,23 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from detector import BASE_DIR, DEVICE, Detector, encode
 
+
+BASE_DIR = Path(__file__).resolve().parent
+NEURAL_SCRIPT = BASE_DIR / "Neural Network detector.py"
+NEURAL_SPEC = importlib.util.spec_from_file_location("neural_network_detector", NEURAL_SCRIPT)
+if NEURAL_SPEC is None or NEURAL_SPEC.loader is None:
+    raise ImportError(f"Could not load neural-network code from {NEURAL_SCRIPT}")
+NEURAL_MODULE = importlib.util.module_from_spec(NEURAL_SPEC)
+NEURAL_SPEC.loader.exec_module(NEURAL_MODULE)
+DEVICE = NEURAL_MODULE.DEVICE
+Detector = NEURAL_MODULE.Detector
+encode = NEURAL_MODULE.encode
 
 HOST = "127.0.0.1"
 PORT = 65432
-REGISTRY_PATH = BASE_DIR.parent / "model_registry.json"
-MODEL_PATH = BASE_DIR / "RESULT" / "network_detector.pkl"
+REGISTRY_PATH = BASE_DIR / "model_registry.json"
+MODEL_PATH = BASE_DIR / "model_comparison.pkl"
 
 
 def load_model(model_path):
@@ -52,28 +63,29 @@ def predict_record(record, model, scaler, cols, encoded):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Serve neural-network predictions over a local socket.")
+    parser = argparse.ArgumentParser(description="Serve predictions from the highest-accuracy registered model.")
     parser.add_argument("--model", type=Path)
     parser.add_argument("--host", default=HOST)
     parser.add_argument("--port", type=int, default=PORT)
     args = parser.parse_args()
 
     if args.model:
-        selected = args.model
+        selected = args.model.resolve()
         selected_name = "command-line model"
         selected_kind = "neural_network"
         if REGISTRY_PATH.exists():
             registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
-            try:
-                resolved_model = args.model.resolve()
-            except OSError:
-                resolved_model = args.model
-            for name, entry in registry.items():
-                entry_path = (BASE_DIR.parent / entry.get("model_relative", "")).resolve()
-                if entry_path == resolved_model:
-                    selected_name = name
-                    selected_kind = entry["kind"]
-                    break
+            matching = [
+                (entry["accuracy"], name, entry)
+                for name, entry in registry.items()
+                if "accuracy" in entry
+                and "model_relative" in entry
+                and (BASE_DIR / entry["model_relative"]).resolve() == selected
+            ]
+            if matching:
+                accuracy, selected_name, entry = max(matching, key=lambda candidate: candidate[0])
+                selected_kind = entry["kind"]
+                print(f"Selected {selected_name} with test accuracy {accuracy:.2f}%")
     elif REGISTRY_PATH.exists():
         registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
         candidates = [
@@ -88,14 +100,14 @@ def main():
             print("No accuracy registry entries found; using the neural-network model.")
         else:
             accuracy, selected_name, entry = max(candidates, key=lambda candidate: candidate[0])
-            selected = BASE_DIR.parent / entry["model_relative"]
+            selected = BASE_DIR / entry["model_relative"]
             selected_kind = entry["kind"]
             print(f"Selected {selected_name} with test accuracy {accuracy:.2f}%")
     else:
         selected = MODEL_PATH
-        selected_name = "neural_network"
-        selected_kind = "neural_network"
-        print("No accuracy registry found; using the neural-network model.")
+        raise FileNotFoundError(
+            f"Accuracy registry not found: {REGISTRY_PATH}. Run both detector scripts first."
+        )
 
     if selected_kind == "neural_network":
         model, scaler, cols, encoded = load_model(selected)

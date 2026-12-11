@@ -17,6 +17,10 @@ TARGETS = ["label", "attack_type"]
 CATS = ["protocol_type", "service", "flag"]
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BASE_DIR = Path(__file__).resolve().parent
+RESULT_DIR = BASE_DIR / "Neural Network Result"
+COMPARISON_PATH = BASE_DIR / "model_comparison.pkl"
+REGISTRY_PATH = BASE_DIR / "model_registry.json"
+DATA_DIR = BASE_DIR
 torch.manual_seed(42)
 
 class Detector(nn.Module):
@@ -87,25 +91,16 @@ def train(train_path, test_path, model_path, output_path):
             pickle.dump(checkpoint, model_file)
 
     # Keep the comparison models together in the shared comparison pickle.
-    comparison_path = BASE_DIR.parent / "normal model" / "intrusion_detector.pkl"
+    comparison_path = COMPARISON_PATH
+    comparison_path.parent.mkdir(parents=True, exist_ok=True)
     if comparison_path.exists():
         with comparison_path.open("rb") as model_file:
             bundle = pickle.load(model_file)
-        bundle.setdefault("models", {})["neural_network"] = checkpoint
-        with comparison_path.open("wb") as model_file:
-            pickle.dump(bundle, model_file)
-        registry_path = BASE_DIR.parent / "model_registry.json"
-        try:
-            registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {}
-        except (json.JSONDecodeError, OSError):
-            registry = {}
-        registry["neural_network"] = {
-            "accuracy": registry.get("neural_network", {}).get("accuracy", 0),
-            "kind": "neural_network",
-            "model": str(comparison_path),
-            "model_relative": comparison_path.relative_to(BASE_DIR.parent).as_posix()
-        }
-        registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+    else:
+        bundle = {"models": {}, "features": cols, "encoded": encoded}
+    bundle.setdefault("models", {})["neural_network"] = checkpoint
+    with comparison_path.open("wb") as model_file:
+        pickle.dump(bundle, model_file)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(8, 5))
@@ -184,10 +179,9 @@ def predict(model_path, input_path, output_path):
 
         with (output_path.parent / "metrics.txt").open("w", encoding="utf-8") as metrics_file:
             metrics_file.write(f"Accuracy: {accuracy*100:.2f}%\n\n{report}")
-        registry_path = BASE_DIR.parent / "model_registry.json"
         try:
-            if registry_path.exists():
-                registry = json.loads(registry_path.read_text(encoding="utf-8"))
+            if REGISTRY_PATH.exists():
+                registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
             else:
                 registry = {}
         except (json.JSONDecodeError, OSError):
@@ -195,11 +189,10 @@ def predict(model_path, input_path, output_path):
         registry["neural_network"] = {
             "accuracy": round(float(accuracy) * 100, 4),
             "kind": "neural_network",
-            "model": str(model_path),
-            "model_relative": model_path.relative_to(BASE_DIR.parent).as_posix()
-            if model_path.is_relative_to(BASE_DIR.parent) else str(model_path)
+            "model": str(COMPARISON_PATH),
+            "model_relative": COMPARISON_PATH.relative_to(BASE_DIR).as_posix()
         }
-        registry_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+        REGISTRY_PATH.write_text(json.dumps(registry, indent=2), encoding="utf-8")
 
         matrix = confusion_matrix(y_true, labels, labels=[0, 1])
         plt.figure(figsize=(6, 5))
@@ -220,10 +213,10 @@ def predict(model_path, input_path, output_path):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--train",  type=Path, default=BASE_DIR / "Train.csv")
-    p.add_argument("--test",   type=Path, default=BASE_DIR / "Test.csv")
-    p.add_argument("--model",  type=Path, default=BASE_DIR / "RESULT/network_detector.pkl")
-    p.add_argument("--output", type=Path, default=BASE_DIR / "RESULT/predictions.csv")
+    p.add_argument("--train",  type=Path, default=DATA_DIR / "Train.csv")
+    p.add_argument("--test",   type=Path, default=DATA_DIR / "Test.csv")
+    p.add_argument("--model",  type=Path, default=RESULT_DIR / "network_detector.pkl")
+    p.add_argument("--output", type=Path, default=RESULT_DIR / "predictions.csv")
     p.add_argument("--predict",type=Path)
     args = p.parse_args()
 

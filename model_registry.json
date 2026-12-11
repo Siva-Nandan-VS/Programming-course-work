@@ -2,19 +2,19 @@
   "decision_tree": {
     "accuracy": 78.899,
     "kind": "sklearn",
-    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\normal model\\intrusion_detector.pkl",
-    "model_relative": "normal model/intrusion_detector.pkl"
+    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\model_comparison.pkl",
+    "model_relative": "model_comparison.pkl"
   },
   "random_forest": {
     "accuracy": 78.2292,
     "kind": "sklearn",
-    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\normal model\\intrusion_detector.pkl",
-    "model_relative": "normal model/intrusion_detector.pkl"
+    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\model_comparison.pkl",
+    "model_relative": "model_comparison.pkl"
   },
   "neural_network": {
     "accuracy": 79.4713,
     "kind": "neural_network",
-    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\normal model\\intrusion_detector.pkl",
-    "model_relative": "normal model/intrusion_detector.pkl"
+    "model": "C:\\Users\\ASUS\\OneDrive\\Desktop\\Programming course work\\model_comparison.pkl",
+    "model_relative": "model_comparison.pkl"
   }
 }

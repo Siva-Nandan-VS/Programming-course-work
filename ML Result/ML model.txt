@@ -1,0 +1,24 @@
+Decision Tree
+Accuracy: 78.90%
+
+              precision    recall  f1-score   support
+
+      normal       0.68      0.97      0.80      9711
+      attack       0.96      0.65      0.78     12833
+
+    accuracy                           0.79     22544
+   macro avg       0.82      0.81      0.79     22544
+weighted avg       0.84      0.79      0.79     22544
+
+
+Random Forest
+Accuracy: 78.23%
+
+              precision    recall  f1-score   support
+
+      normal       0.67      0.97      0.79      9711
+      attack       0.97      0.64      0.77     12833
+
+    accuracy                           0.78     22544
+   macro avg       0.82      0.81      0.78     22544
+weighted avg       0.84      0.78      0.78     22544
