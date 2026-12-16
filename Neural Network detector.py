@@ -44,40 +44,34 @@ def encode(df, cols=None, encoded=None):
         x = x.reindex(columns=encoded, fill_value=0)
     return x, cols, list(x.columns)
 
-def save_feature_correlation_heatmap(train_df, output_dir):
-    # Use input features only. One-hot encoding keeps category codes from being
-    # treated as ordered numeric measurements.
-    feature_columns = [column for column in train_df.columns if column not in TARGETS]
-    features = train_df[feature_columns].copy()
-    categories = [column for column in CATS if column in features]
-    features[categories] = features[categories].astype(str)
-    features = pd.get_dummies(features, columns=categories, dtype=float)
-    correlation = features.corr(numeric_only=True)
+def save_network_feature_correlation_heatmap(train_df, model, encoded_features, output_dir):
+    # Select a compact set of inputs using the trained network's first-layer
+    # weights, then show their pairwise correlations in the training data.
+    weights = model.net[0].weight.detach().cpu().numpy()
+    strength = np.abs(weights).mean(axis=0)
+    top = np.argsort(strength)[-20:][::-1]
 
-    side = max(18, min(26, len(correlation) * 0.18))
-    fig, ax = plt.subplots(figsize=(side, side * 0.86))
+    features, _, _ = encode(train_df)
+    selected = [encoded_features[index] for index in top]
+    correlation = features[selected].corr()
+
+    fig, ax = plt.subplots(figsize=(10, 8))
     sns.heatmap(
         correlation, cmap="vlag", center=0, vmin=-1, vmax=1, square=True,
-        linewidths=0.15, cbar_kws={"label": "Pearson correlation"}, ax=ax
+        annot=True, fmt=".2f", annot_kws={"size": 7}, linewidths=0.3,
+        cbar_kws={"label": "Pearson correlation"}, ax=ax
     )
-    ax.set_title("Training Dataset: Feature Correlation Heatmap", fontsize=16, pad=16)
-    ax.tick_params(axis="x", labelrotation=90, labelsize=5)
-    ax.tick_params(axis="y", labelrotation=0, labelsize=5)
-    fig.text(
-        0.5, 0.01,
-        "Train.csv · Input features only; categorical features one hot encoded; target columns excluded.",
-        ha="center", fontsize=9
-    )
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    ax.set_title("Correlation of Neural Network's Top 20 Input Features")
+    ax.tick_params(axis="x", labelrotation=90, labelsize=8)
+    ax.tick_params(axis="y", labelrotation=0, labelsize=8)
+    fig.tight_layout()
     output_dir.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_dir / "feature_correlation_heatmap.png", dpi=220, bbox_inches="tight")
+    fig.savefig(output_dir / "feature_correlation_heatmap.png", dpi=160, bbox_inches="tight")
     plt.close(fig)
 
 def train(train_path, test_path, model_path, output_path):
     train_df = pd.read_csv(train_path)
     test_df  = pd.read_csv(test_path)
-    save_feature_correlation_heatmap(train_df, output_path.parent)
-
     X, cols, encoded = encode(train_df)
     y = train_df["label"].astype(np.float32).values
 
@@ -100,6 +94,8 @@ def train(train_path, test_path, model_path, output_path):
         opt.step()
         losses.append(loss.item())
         print(f"Epoch {epoch+1}/15  loss: {loss.item():.4f}")
+
+    save_network_feature_correlation_heatmap(train_df, model, encoded, output_path.parent)
 
     model_path.parent.mkdir(parents=True, exist_ok=True)
     state = {key: value.cpu() for key, value in model.state_dict().items()}
@@ -209,6 +205,7 @@ def predict(model_path, input_path, output_path):
 
         with (output_path.parent / "metrics.txt").open("w", encoding="utf-8") as metrics_file:
             metrics_file.write(f"Accuracy: {accuracy*100:.2f}%\n\n{report}")
+
         try:
             if REGISTRY_PATH.exists():
                 registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
