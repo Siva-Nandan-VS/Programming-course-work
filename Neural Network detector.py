@@ -11,7 +11,7 @@ import seaborn as sns
 import torch
 from torch import nn
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import classification_report, accuracy_score, confusion_matrix
+from sklearn.metrics import classification_report, accuracy_score
 
 TARGETS = ["label", "attack_type"]
 CATS = ["protocol_type", "service", "flag"]
@@ -194,18 +194,26 @@ def predict(model_path, input_path, output_path):
         }
         REGISTRY_PATH.write_text(json.dumps(registry, indent=2), encoding="utf-8")
 
-        matrix = confusion_matrix(y_true, labels, labels=[0, 1])
-        plt.figure(figsize=(6, 5))
-        sns.heatmap(
-            matrix, annot=True, fmt="d", cmap="Blues",
-            xticklabels=["normal", "attack"],
-            yticklabels=["normal", "attack"]
+        report_dict = classification_report(
+            y_true, labels, labels=[0, 1], target_names=["normal", "attack"],
+            zero_division=0, output_dict=True
         )
-        plt.title("Confusion Matrix")
-        plt.xlabel("Predicted label")
-        plt.ylabel("Actual label")
+        metric_table = pd.DataFrame(
+            {name: [report_dict[name][metric] for metric in ["precision", "recall", "f1-score"]]
+             for name in ["normal", "attack"]},
+            index=["Precision", "Recall", "F1-score"]
+        )
+        plt.figure(figsize=(8, 5))
+        sns.heatmap(
+            metric_table * 100, annot=True, fmt=".1f", cmap="YlGnBu",
+            vmin=0, vmax=100, linewidths=0.5,
+            cbar_kws={"label": "Score (%)"}
+        )
+        plt.title(f"Neural Network Performance Metrics (Accuracy: {accuracy * 100:.2f}%)")
+        plt.xlabel("Class")
+        plt.ylabel("Metric")
         plt.tight_layout()
-        plt.savefig(output_path.parent / "confusion_matrix_heatmap.png", dpi=150)
+        plt.savefig(output_path.parent / "performance_metrics_heatmap.png", dpi=150)
         plt.close()
 
     data.to_csv(output_path, index=False)

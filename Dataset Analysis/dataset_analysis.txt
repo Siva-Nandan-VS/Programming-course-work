@@ -1,0 +1,55 @@
+Initial Exploration and Analysis of the Dataset
+===================================================
+
+Training data (Train.csv):
+  Rows: 125,973
+  Columns: 43
+  Duplicate rows: 0
+  Missing values: 0
+  Label distribution:
+    normal: 67,343 (53.46%)
+    attack: 58,630 (46.54%)
+
+Test data (Test.csv):
+  Rows: 22,544
+  Columns: 43
+  Duplicate rows: 0
+  Missing values: 0
+  Label distribution:
+    normal: 9,711 (43.08%)
+    attack: 12,833 (56.92%)
+
+Categorical feature cardinality in training data:
+  protocol_type: 3 unique values
+  service: 70 unique values
+  flag: 11 unique values
+
+Training attack type counts (including normal):
+  normal: 67,343
+  neptune: 41,214
+  satan: 3,633
+  ipsweep: 3,599
+  portsweep: 2,931
+  smurf: 2,646
+  nmap: 1,493
+  back: 956
+  teardrop: 892
+  warezclient: 890
+  pod: 201
+  guess_passwd: 53
+  buffer_overflow: 30
+  warezmaster: 20
+  land: 18
+  imap: 11
+  rootkit: 10
+  loadmodule: 9
+  ftp_write: 8
+  multihop: 7
+  phf: 4
+  perl: 3
+  spy: 2
+
+Correlation heatmap:
+  Pearson correlations are calculated for numeric columns in Train.csv.
+  Categorical code columns and attack_type are excluded because numeric codes do not imply order.
+  label is included as a binary target for exploratory comparison; correlation does not imply causation.
