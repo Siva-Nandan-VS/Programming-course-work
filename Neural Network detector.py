@@ -44,9 +44,39 @@ def encode(df, cols=None, encoded=None):
         x = x.reindex(columns=encoded, fill_value=0)
     return x, cols, list(x.columns)
 
+def save_feature_correlation_heatmap(train_df, output_dir):
+    # Use input features only. One-hot encoding keeps category codes from being
+    # treated as ordered numeric measurements.
+    feature_columns = [column for column in train_df.columns if column not in TARGETS]
+    features = train_df[feature_columns].copy()
+    categories = [column for column in CATS if column in features]
+    features[categories] = features[categories].astype(str)
+    features = pd.get_dummies(features, columns=categories, dtype=float)
+    correlation = features.corr(numeric_only=True)
+
+    side = max(18, min(26, len(correlation) * 0.18))
+    fig, ax = plt.subplots(figsize=(side, side * 0.86))
+    sns.heatmap(
+        correlation, cmap="vlag", center=0, vmin=-1, vmax=1, square=True,
+        linewidths=0.15, cbar_kws={"label": "Pearson correlation"}, ax=ax
+    )
+    ax.set_title("Training Dataset: Feature Correlation Heatmap", fontsize=16, pad=16)
+    ax.tick_params(axis="x", labelrotation=90, labelsize=5)
+    ax.tick_params(axis="y", labelrotation=0, labelsize=5)
+    fig.text(
+        0.5, 0.01,
+        "Train.csv · Input features only; categorical features one hot encoded; target columns excluded.",
+        ha="center", fontsize=9
+    )
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_dir / "feature_correlation_heatmap.png", dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
 def train(train_path, test_path, model_path, output_path):
     train_df = pd.read_csv(train_path)
     test_df  = pd.read_csv(test_path)
+    save_feature_correlation_heatmap(train_df, output_path.parent)
 
     X, cols, encoded = encode(train_df)
     y = train_df["label"].astype(np.float32).values
@@ -193,28 +223,6 @@ def predict(model_path, input_path, output_path):
             "model_relative": COMPARISON_PATH.relative_to(BASE_DIR).as_posix()
         }
         REGISTRY_PATH.write_text(json.dumps(registry, indent=2), encoding="utf-8")
-
-        report_dict = classification_report(
-            y_true, labels, labels=[0, 1], target_names=["normal", "attack"],
-            zero_division=0, output_dict=True
-        )
-        metric_table = pd.DataFrame(
-            {name: [report_dict[name][metric] for metric in ["precision", "recall", "f1-score"]]
-             for name in ["normal", "attack"]},
-            index=["Precision", "Recall", "F1-score"]
-        )
-        plt.figure(figsize=(8, 5))
-        sns.heatmap(
-            metric_table * 100, annot=True, fmt=".1f", cmap="YlGnBu",
-            vmin=0, vmax=100, linewidths=0.5,
-            cbar_kws={"label": "Score (%)"}
-        )
-        plt.title(f"Neural Network Performance Metrics (Accuracy: {accuracy * 100:.2f}%)")
-        plt.xlabel("Class")
-        plt.ylabel("Metric")
-        plt.tight_layout()
-        plt.savefig(output_path.parent / "performance_metrics_heatmap.png", dpi=150)
-        plt.close()
 
     data.to_csv(output_path, index=False)
     print(f"Predictions saved to {output_path}")

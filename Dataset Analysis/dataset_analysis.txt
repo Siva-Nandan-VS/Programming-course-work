@@ -1,55 +1,24 @@
 Initial Exploration and Analysis of the Dataset
 ===================================================
 
-Training data (Train.csv):
-  Rows: 125,973
-  Columns: 43
-  Duplicate rows: 0
-  Missing values: 0
-  Label distribution:
-    normal: 67,343 (53.46%)
-    attack: 58,630 (46.54%)
+Dataset dimensions:
+  Train.csv: 125,973 rows, 43 columns
+  Test.csv:  22,544 rows, 43 columns
 
-Test data (Test.csv):
-  Rows: 22,544
-  Columns: 43
-  Duplicate rows: 0
-  Missing values: 0
-  Label distribution:
-    normal: 9,711 (43.08%)
-    attack: 12,833 (56.92%)
+Training class proportions:
+  normal: 67,343 (53.46%)
+  attack: 58,630 (46.54%)
 
-Categorical feature cardinality in training data:
-  protocol_type: 3 unique values
-  service: 70 unique values
-  flag: 11 unique values
-
-Training attack type counts (including normal):
-  normal: 67,343
-  neptune: 41,214
-  satan: 3,633
-  ipsweep: 3,599
-  portsweep: 2,931
-  smurf: 2,646
-  nmap: 1,493
-  back: 956
-  teardrop: 892
-  warezclient: 890
-  pod: 201
-  guess_passwd: 53
-  buffer_overflow: 30
-  warezmaster: 20
-  land: 18
-  imap: 11
-  rootkit: 10
-  loadmodule: 9
-  ftp_write: 8
-  multihop: 7
-  phf: 4
-  perl: 3
-  spy: 2
-
-Correlation heatmap:
-  Pearson correlations are calculated for numeric columns in Train.csv.
-  Categorical code columns and attack_type are excluded because numeric codes do not imply order.
-  label is included as a binary target for exploratory comparison; correlation does not imply causation.
+Training dataset descriptive statistics:
+            duration  protocol_type        service           flag     src_bytes     dst_bytes           land  wrong_fragment         urgent            hot  num_failed_logins      logged_in  num_compromised     root_shell   su_attempted       num_root  num_file_creations     num_shells  num_access_files  num_outbound_cmds  is_host_login  is_guest_login          count      srv_count    serror_rate  srv_serror_rate    rerror_rate  srv_rerror_rate  same_srv_rate  diff_srv_rate  srv_diff_host_rate  dst_host_count  dst_host_srv_count  dst_host_same_srv_rate  dst_host_diff_srv_rate  dst_host_same_src_port_rate  dst_host_srv_diff_host_rate  dst_host_serror_rate  dst_host_srv_serror_rate  dst_host_rerror_rate  dst_host_srv_rerror_rate          label attack_type
+count   125973.00000  125973.000000  125973.000000  125973.000000  1.259730e+05  1.259730e+05  125973.000000   125973.000000  125973.000000  125973.000000      125973.000000  125973.000000    125973.000000  125973.000000  125973.000000  125973.000000       125973.000000  125973.000000     125973.000000           125973.0  125973.000000   125973.000000  125973.000000  125973.000000  125973.000000    125973.000000  125973.000000    125973.000000  125973.000000  125973.000000       125973.000000   125973.000000       125973.000000           125973.000000           125973.000000                125973.000000                125973.000000         125973.000000             125973.000000         125973.000000             125973.000000  125973.000000      125973
+unique           NaN            NaN            NaN            NaN           NaN           NaN            NaN             NaN            NaN            NaN                NaN            NaN              NaN            NaN            NaN            NaN                 NaN            NaN               NaN                NaN            NaN             NaN            NaN            NaN            NaN              NaN            NaN              NaN            NaN            NaN                 NaN             NaN                 NaN                     NaN                     NaN                          NaN                          NaN                   NaN                       NaN                   NaN                       NaN            NaN          23
+top              NaN            NaN            NaN            NaN           NaN           NaN            NaN             NaN            NaN            NaN                NaN            NaN              NaN            NaN            NaN            NaN                 NaN            NaN               NaN                NaN            NaN             NaN            NaN            NaN            NaN              NaN            NaN              NaN            NaN            NaN                 NaN             NaN                 NaN                     NaN                     NaN                          NaN                          NaN                   NaN                       NaN                   NaN                       NaN            NaN      normal
+freq             NaN            NaN            NaN            NaN           NaN           NaN            NaN             NaN            NaN            NaN                NaN            NaN              NaN            NaN            NaN            NaN                 NaN            NaN               NaN                NaN            NaN             NaN            NaN            NaN            NaN              NaN            NaN              NaN            NaN            NaN                 NaN             NaN                 NaN                     NaN                     NaN                          NaN                          NaN                   NaN                       NaN                   NaN                       NaN            NaN       67343
+mean       287.14465       1.053202      31.226469       6.979996  4.556674e+04  1.977911e+04       0.000198        0.022687       0.000111       0.204409           0.001222       0.395736         0.279250       0.001342       0.001103       0.302192            0.012669       0.000413          0.004096                0.0       0.000008        0.009423      84.107555      27.737888       0.284485         0.282485       0.119958         0.121183       0.660928       0.063053            0.097322      182.148945          115.653005                0.521242                0.082951                     0.148379                     0.032542              0.284452                  0.278485              0.118832                  0.120240       0.465417         NaN
+std       2604.51531       0.426620      16.346470       2.689365  5.870331e+06  4.021269e+06       0.014086        0.253530       0.014366       2.149968           0.045239       0.489010        23.942042       0.036603       0.045154      24.399618            0.483935       0.022181          0.099370                0.0       0.002817        0.096612     114.508607      72.635840       0.446456         0.447022       0.320436         0.323647       0.439623       0.180314            0.259830       99.206213          110.702741                0.448949                0.188922                     0.308997                     0.112564              0.444784                  0.445669              0.306557                  0.319459       0.498805         NaN
+min          0.00000       0.000000       0.000000       0.000000  0.000000e+00  0.000000e+00       0.000000        0.000000       0.000000       0.000000           0.000000       0.000000         0.000000       0.000000       0.000000       0.000000            0.000000       0.000000          0.000000                0.0       0.000000        0.000000       0.000000       0.000000       0.000000         0.000000       0.000000         0.000000       0.000000       0.000000            0.000000        0.000000            0.000000                0.000000                0.000000                     0.000000                     0.000000              0.000000                  0.000000              0.000000                  0.000000       0.000000         NaN
+25%          0.00000       1.000000      20.000000       5.000000  0.000000e+00  0.000000e+00       0.000000        0.000000       0.000000       0.000000           0.000000       0.000000         0.000000       0.000000       0.000000       0.000000            0.000000       0.000000          0.000000                0.0       0.000000        0.000000       2.000000       2.000000       0.000000         0.000000       0.000000         0.000000       0.090000       0.000000            0.000000       82.000000           10.000000                0.050000                0.000000                     0.000000                     0.000000              0.000000                  0.000000              0.000000                  0.000000       0.000000         NaN
+50%          0.00000       1.000000      24.000000       9.000000  4.400000e+01  0.000000e+00       0.000000        0.000000       0.000000       0.000000           0.000000       0.000000         0.000000       0.000000       0.000000       0.000000            0.000000       0.000000          0.000000                0.0       0.000000        0.000000      14.000000       8.000000       0.000000         0.000000       0.000000         0.000000       1.000000       0.000000            0.000000      255.000000           63.000000                0.510000                0.020000                     0.000000                     0.000000              0.000000                  0.000000              0.000000                  0.000000       0.000000         NaN
+75%          0.00000       1.000000      49.000000       9.000000  2.760000e+02  5.160000e+02       0.000000        0.000000       0.000000       0.000000           0.000000       1.000000         0.000000       0.000000       0.000000       0.000000            0.000000       0.000000          0.000000                0.0       0.000000        0.000000     143.000000      18.000000       1.000000         1.000000       0.000000         0.000000       1.000000       0.060000            0.000000      255.000000          255.000000                1.000000                0.070000                     0.060000                     0.020000              1.000000                  1.000000              0.000000                  0.000000       1.000000         NaN
+max      42908.00000       2.000000      69.000000      10.000000  1.379964e+09  1.309937e+09       1.000000        3.000000       3.000000      77.000000           5.000000       1.000000      7479.000000       1.000000       2.000000    7468.000000           43.000000       2.000000          9.000000                0.0       1.000000        1.000000     511.000000     511.000000       1.000000         1.000000       1.000000         1.000000       1.000000       1.000000            1.000000      255.000000          255.000000                1.000000                1.000000                     1.000000                     1.000000              1.000000                  1.000000              1.000000                  1.000000       1.000000         NaN
